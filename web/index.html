@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CT QR Code Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the Inter font and general layout */
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            /* Align to top to prevent content from being squashed */
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .dataset-row {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .dataset-row.fade-out {
+            opacity: 0;
+            transform: translateY(-10px);
+            height: 0;
+            overflow: hidden;
+            padding-top: 0;
+            padding-bottom: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+
+        /* Custom scrollbar for the dataset container */
+        .dataset-container {
+            max-height: 500px;
+            /* Limit height for scrollability */
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            background-color: #f8fafc;
+        }
+
+        .dataset-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .dataset-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .dataset-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .dataset-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #333;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            display: none;
+            /* Hidden by default */
+            flex-direction: column;
+            gap: 15px;
+            max-width: 90%;
+            width: 500px;
+        }
+
+        .message-box pre {
+            background-color: #222;
+            padding: 10px;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            /* Ensures long lines wrap */
+            word-break: break-all;
+            /* Breaks words if necessary */
+        }
+
+        .message-box button {
+            align-self: flex-end;
+        }
+
+        .image-display-area {
+            min-height: 300px;
+            /* Ensure space for image or loading message */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            overflow: hidden;
+            /* Ensure image doesn't overflow rounded corners */
+        }
+
+        .image-display-area img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            /* Remove extra space below image */
+            border-radius: 6px;
+            /* Slightly smaller rounded corners for the image itself */
+        }
+
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            /* Blue */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: none;
+            /* Hidden by default */
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">CT QR Code Generator</h1>
+        <a href="scan.html"> <img src="qr_code_scanner.svg" style="width: 40px;"/></a>
+
+        <div id="dataset-container" class="dataset-container flex flex-col gap-4">
+            <!-- Data sets will be rendered here by JavaScript -->
+        </div>
+        <div>
+            <input type="checkbox" id="timestamp" name="timestamp" value="true"
+                class="mr-2 leading-tight focus:ring-2 focus:ring-blue-500">
+            <label for="timestamp" class="text-gray-700">Add a timestamp to the QR code</label>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <button id="add-dataset-btn"
+                class="bg-blue-600 text-white py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 font-semibold text-lg">
+                Add Section
+            </button>
+            <button id="send-data-btn"
+                class="bg-green-600 text-white py-3 px-6 rounded-lg shadow-md hover:bg-green-700 transition duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 font-semibold text-lg">
+                Generate CT- QR
+            </button>
+        </div>
+        <div class="container">
+            <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">QR-Code</h1>
+
+            <div class="image-display-area">
+                <div id="loading-spinner" class="loading-spinner"></div>
+                <p id="placeholder-text" class="text-gray-500 text-lg">Enter some Data to create QR.</p>
+                <img id="display-image" src="" alt="Fetched Image" class="hidden">
+            </div>
+        </div>
+
+        <!-- Message Box for displaying JSON data or errors -->
+        <div id="message-box" class="message-box">
+            <h3 class="text-xl font-semibold">Message:</h3>
+            <pre id="message-content" class="text-sm"></pre>
+            <button id="close-message-btn"
+                class="bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 transition duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-50">Close</button>
+        </div>
+        <div>
+            <footer class="mt-8 text-center text-gray-600">
+                <p>&copy; 2025 (Steffen Köhler). All rights reserved.</p>
+                <small class="text-gray-500 text-center block mt-4">Written in a handful of minutes with big support
+                    from <a href="https://gemini.google.com/" class="text-blue-500 hover:underline">Google
+                        Gemini</a>
+                    <p>to monitor the data exchange, open the page inspector and see the console logs</p>
+                </small>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Message Box for displaying JSON data -->
+    <div id="message-box" class="message-box">
+        <h3 class="text-xl font-semibold">JSON Data Sent:</h3>
+        <pre id="message-content" class="text-sm"></pre>
+        <button id="close-message-btn"
+            class="bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 transition duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-50">Close</button>
+    </div>
+
+    <script>
+        // Array to store the data sets. This is our single source of truth.
+        let datasets = [];
+
+        // Predefined values for the dropdown
+        const dropdownOptions = [
+            new Map([["title", "Select an option"], ["value", ""]]),
+            new Map([["title", "Article Number"], ["value", "AN1"]]),
+            new Map([["title", "Unique ID"], ["value", "UI1"]]),
+            new Map([["title", "Charge Number"], ["value", "CH1"]]),
+            new Map([["title", "Part Number"], ["value", "PN1"]]),
+            new Map([["title", "Serial Number"], ["value", "SN1"]]),
+            new Map([["title", "Supplier Code"], ["value", "SC1"]]),
+            new Map([["title", "Parts in a Package"], ["value", "QT1"]]),
+            new Map([["title", "Location ID"], ["value", "JO1"]]),
+            new Map([["title", "Device Type"], ["value", "TY1"]]),
+            new Map([["title", "Vehicle Identification Number"], ["value", "VIN1"]]),
+        ];
+
+        // Get references to DOM elements
+        const datasetContainer = document.getElementById('dataset-container');
+        const addDatasetBtn = document.getElementById('add-dataset-btn');
+        const sendDataBtn = document.getElementById('send-data-btn');
+        const messageBox = document.getElementById('message-box');
+        const messageContent = document.getElementById('message-content');
+        const closeMessageBtn = document.getElementById('close-message-btn');
+
+        // Get references to DOM elements
+        const displayImage = document.getElementById('display-image');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const placeholderText = document.getElementById('placeholder-text');
+
+        // Simulate a base64 encoded SVG image
+        // This SVG creates a 400x300 rectangle with text "Fetched Image"
+        const simulatedBase64Image = 'PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzM0OThERiIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iSW50ZXIiIGZvbnQtc2l6ZT0iMzUiIGZpbGw9IiNGRkZGRkYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPkZldGNoZWQgSW1hZ2U8L3RleHQ+Cjwvc3ZnPg==';
+
+        /**
+         * Displays a message box with the given content.
+         * @param {string} title - The title for the message box.
+         * @param {string} content - The content to display (e.g., JSON string).
+         */
+        function showMessageBox(title, content) {
+            messageBox.querySelector('h3').textContent = title;
+            messageContent.textContent = content;
+            messageBox.style.display = 'flex'; // Show the message box
+        }
+
+        /**
+         * Hides the message box.
+         */
+        function hideMessageBox() {
+            messageBox.style.display = 'none';
+        }
+
+        function uuidv4() {
+            return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
+                (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)
+            );
+        }
+
+
+        // Initial state when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            displayImage.classList.add('hidden'); // Ensure image is hidden initially
+            loadingSpinner.style.display = 'none'; // Ensure spinner is hidden initially
+            placeholderText.classList.remove('hidden'); // Ensure placeholder text is visible
+        });
+
+        /**
+         * Generates a unique ID for a new dataset.
+         * @returns {string} A unique ID.
+         */
+        function generateUniqueId() {
+            //return crypto.randomUUID();
+            return uuidv4();
+        }
+
+        /**
+         * Renders all datasets from the 'datasets' array into the DOM.
+         * This function clears the existing content and rebuilds it.
+         */
+        function renderDatasets() {
+            datasetContainer.innerHTML = ''; // Clear existing datasets
+
+            if (datasets.length === 0) {
+                datasetContainer.innerHTML = '<p class="text-center text-gray-500 py-4">No sections added yet. Click "Add Section" to begin!</p>';
+            }
+
+            datasets.forEach(dataset => {
+                // Create the main row div
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200 dataset-row';
+                rowDiv.setAttribute('data-id', dataset.id);
+
+                // Create the select (dropdown) element
+                const selectElement = document.createElement('select');
+                selectElement.className = 'w-full sm:w-auto p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent dropdown-select text-gray-700';
+                selectElement.value = dataset.dropdownValue; // Set current value
+
+                // Populate dropdown options
+                dropdownOptions.forEach(optionText => {
+                    const option = document.createElement('option');
+                    option.value = optionText.get("value");
+                    option.textContent = optionText.get("title");
+                    if (optionText === "Select an option") {
+                        option.disabled = true; // Make default option unselectable
+                        option.hidden = true; // Hide it from the list after selection
+                    }
+                    selectElement.appendChild(option);
+                });
+                selectElement.value = dataset.dropdownValue; // Ensure the correct value is selected
+
+                // Add event listener for dropdown changes
+                selectElement.addEventListener('change', (event) => {
+                    updateDataset(dataset.id, 'dropdownValue', event.target.value);
+                });
+
+                // Create the text input element
+                const inputElement = document.createElement('input');
+                inputElement.type = 'text';
+                inputElement.placeholder = 'Enter text here...';
+                inputElement.className = 'flex-grow w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-input text-gray-700';
+                inputElement.value = dataset.textValue; // Set current value
+
+                // Add event listener for text input changes
+                inputElement.addEventListener('input', (event) => {
+                    updateDataset(dataset.id, 'textValue', event.target.value);
+                });
+
+                // Create the delete button
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'w-full sm:w-auto bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 font-medium';
+                deleteButton.textContent = 'Delete';
+
+                // Add event listener for delete button
+                deleteButton.addEventListener('click', () => {
+                    deleteDataset(dataset.id, rowDiv);
+                });
+
+                // Append elements to the row div
+                rowDiv.appendChild(selectElement);
+                rowDiv.appendChild(inputElement);
+                rowDiv.appendChild(deleteButton);
+
+                // Append the row div to the container
+                datasetContainer.appendChild(rowDiv);
+            });
+        }
+
+        /**
+         * Adds a new empty dataset to the 'datasets' array and re-renders the UI.
+         */
+        function addDataset() {
+            const newDataset = {
+                id: generateUniqueId(),
+                dropdownValue: dropdownOptions[0], // Default to the first option (placeholder)
+                textValue: ''
+            };
+            datasets.push(newDataset);
+            renderDatasets(); // Re-render the entire list
+            // Scroll to the bottom to show the newly added item
+            datasetContainer.scrollTop = datasetContainer.scrollHeight;
+        }
+
+        /**
+         * Deletes a dataset from the 'datasets' array and removes its corresponding row from the DOM.
+         * Includes a fade-out animation.
+         * @param {string} id - The unique ID of the dataset to delete.
+         * @param {HTMLElement} rowElement - The DOM element representing the row to be deleted.
+         */
+        function deleteDataset(id, rowElement) {
+            // Add fade-out class for animation
+            rowElement.classList.add('fade-out');
+
+            // Wait for the transition to complete before removing from DOM and data
+            rowElement.addEventListener('transitionend', () => {
+                datasets = datasets.filter(dataset => dataset.id !== id);
+                renderDatasets(); // Re-render the entire list
+            }, { once: true }); // Ensure the event listener is removed after it fires once
+        }
+
+        /**
+         * Updates a specific field of a dataset in the 'datasets' array.
+         * @param {string} id - The unique ID of the dataset to update.
+         * @param {string} field - The field to update ('dropdownValue' or 'textValue').
+         * @param {string} value - The new value for the field.
+         */
+        function updateDataset(id, field, value) {
+            const datasetIndex = datasets.findIndex(dataset => dataset.id === id);
+            if (datasetIndex !== -1) {
+                datasets[datasetIndex][field] = value;
+                // console.log('Updated datasets:', datasets); // For debugging
+            }
+        }
+
+        /**
+         * Handles the "Generate MT- QR" button click.
+         * Gathers all current data sets and formats them as a JSON-RPC request.
+         * Simulates sending the data by displaying it in a message box.
+         */
+        async function sendData() {
+            // Show loading spinner and hide placeholder/image
+            placeholderText.classList.add('hidden');
+            displayImage.classList.add('hidden');
+            loadingSpinner.style.display = 'block'; // Show spinner
+
+
+            const params = datasets.map(dataset => ({
+                id: dataset.id,
+                category: dataset.dropdownValue,
+                value: dataset.textValue
+            }));
+
+            const datapacket = {
+                sections: params,
+                timestamp: document.getElementById("timestamp").checked
+            };
+
+            const jsonRpcPayload = {
+                jsonrpc: "2.0",
+                method: "getImage", // Example method name
+                params: datapacket,
+                id: generateUniqueId() // Request ID
+            };
+
+            const jsonString = JSON.stringify(jsonRpcPayload, null, 2); // Pretty print JSON
+
+            // Simulate sending data to a server
+            console.log("Simulating JSON-RPC request:", jsonString);
+
+            // Display the JSON payload in a message box
+            // showMessageBox("JSON Data Sent to Server:", jsonString);
+
+            // In a real application, you would use fetch() here:
+
+            try {
+                const response = await fetch('getctqr.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: jsonString
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const answer = await response.json();
+                console.log('Server response:', answer);
+                // showMessageBox("Server Response:", JSON.stringify(answer, null, 2));
+
+                if (answer.result && answer.result.data && answer.result.mimeType) {
+                    const imageUrl = `data:${answer.result.mimeType};base64,${answer.result.data}`;
+                    displayImage.src = imageUrl;
+                    displayImage.classList.remove('hidden'); // Show the image
+                } else if (response.error) {
+                    // Handle JSON-RPC errors
+                    throw new Error(`Server Error (${response.error.code}): ${response.error.message}`);
+                } else {
+                    throw new Error("Invalid response format: Image data not found.");
+                }
+
+            } catch (error) {
+                console.error('Error sending data:', error);
+                showMessageBox("Error Sending Data:", error.message);
+                placeholderText.textContent = 'Failed to load image.';
+                placeholderText.classList.remove('hidden'); // Show placeholder text again
+                displayImage.classList.add('hidden'); // Ensure image is hidden
+            } finally {
+                loadingSpinner.style.display = 'none'; // Hide spinner
+            }
+        }
+
+        // Event Listeners
+        addDatasetBtn.addEventListener('click', addDataset);
+        sendDataBtn.addEventListener('click', sendData);
+        closeMessageBtn.addEventListener('click', hideMessageBox);
+
+        // Initial render when the page loads
+        document.addEventListener('DOMContentLoaded', renderDatasets);
+
+        // Add one initial dataset for demonstration
+        document.addEventListener('DOMContentLoaded', () => {
+            addDataset();
+        });
+    </script>
+
+</body>
+
+</html>
