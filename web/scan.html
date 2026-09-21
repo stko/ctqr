@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CT QR Code Reader</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="ctqr.js"></script>
+    <!-- jsQR library for QR code scanning -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.0.0/dist/jsQR.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        video {
+            width: 100%;
+            max-height: 400px;
+            /* Limit video height */
+            background-color: #000;
+            border-radius: 8px;
+            object-fit: cover;
+            /* Ensure video fills the space without distortion */
+            transform: scaleX(-1);
+            /* Mirror the video for a more natural selfie-like view */
+        }
+
+        canvas {
+            display: none;
+            /* Canvas is used for processing, not display */
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background-color: #3b82f6;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message-box {
+            background-color: #fefcbf;
+            color: #8a6500;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #fde68a;
+            margin-top: 20px;
+            font-size: 0.95rem;
+            text-align: left;
+        }
+
+        .error-box {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+            margin-top: 20px;
+            font-size: 0.95rem;
+            text-align: left;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">CT QR Code Reader</h1>
+        <a href="index.html"> <img src="qr_code.svg" style="width: 40px;"/></a>
+        <div id="loadingMessage" class="loader hidden"></div>
+        <div id="errorMessage" class="error-box hidden"></div>
+        <div id="noCameraMessage" class="message-box hidden">
+            No camera detected or permission denied. Please ensure your camera is connected and grant permission.
+        </div>
+
+        <video id="video" playsinline autoplay class="mb-4 rounded-lg"></video>
+        <canvas id="canvas" class="hidden"></canvas>
+
+        <div class="flex justify-center space-x-4 mb-6">
+            <button id="startButton" class="btn btn-primary">Start Scan</button>
+            <button id="stopButton" class="btn btn-danger" disabled>Stop Scan</button>
+        </div>
+
+        <div class="p-4 bg-gray-100 rounded-lg shadow-inner">
+            <h2 class="text-xl font-semibold text-gray-700 mb-3">QR Code Content:</h2>
+            <p id="qrContent" class="text-gray-900 text-lg break-words text-left">Scan a QR code to see its content
+                here.</p>
+        </div>
+        <div>
+            <footer class="mt-8 text-center text-gray-600">
+                <p>&copy; 2025 (Steffen Köhler). All rights reserved.</p>
+                <small class="text-gray-500 text-center block mt-4">Written in a handful of minutes with big support
+                    from <a href="https://gemini.google.com/" class="text-blue-500 hover:underline">Google
+                        Gemini</a>
+                </small>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const qrContent = document.getElementById('qrContent');
+        const loadingMessage = document.getElementById('loadingMessage');
+        const errorMessage = document.getElementById('errorMessage');
+        const noCameraMessage = document.getElementById('noCameraMessage');
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+
+        const ctx = canvas.getContext('2d', { willReadFrequently: true }); // Optimize for frequent reads
+        let scanning = false; // Flag to control the scanning loop
+        let stream = null; // To hold the media stream
+
+        /**
+         * Displays a message in a custom alert box.
+         * @param {string} message - The message to display.
+         * @param {string} type - 'error' or 'info'.
+         */
+        function showMessage(message, type = 'info') {
+            errorMessage.classList.add('hidden');
+            noCameraMessage.classList.add('hidden');
+
+            if (type === 'error') {
+                errorMessage.textContent = message;
+                errorMessage.classList.remove('hidden');
+            } else { // type === 'info' or default
+                noCameraMessage.textContent = message;
+                noCameraMessage.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Hides all custom alert boxes.
+         */
+        function hideMessages() {
+            errorMessage.classList.add('hidden');
+            noCameraMessage.classList.add('hidden');
+        }
+
+        /**
+         * Starts the camera stream and begins QR code scanning.
+         */
+        async function startCamera() {
+            hideMessages(); // Clear any previous messages
+            loadingMessage.classList.remove('hidden'); // Show loading spinner
+            qrContent.textContent = 'Scanning for QR code...';
+            startButton.disabled = true;
+            stopButton.disabled = true;
+
+            try {
+                // Request camera access
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); // Prefer rear camera
+                video.srcObject = stream;
+                video.setAttribute('playsinline', true); // Required for iOS
+                await video.play();
+
+                // Set canvas dimensions to match video
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+
+                loadingMessage.classList.add('hidden'); // Hide loading spinner
+                scanning = true;
+                requestAnimationFrame(tick); // Start the scanning loop
+                stopButton.disabled = false;
+            } catch (err) {
+                loadingMessage.classList.add('hidden'); // Hide loading spinner
+                startButton.disabled = false;
+                console.error('Error accessing camera:', err);
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    showMessage('Camera access denied. Please grant camera permissions in your browser settings.', 'error');
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    showMessage('No camera found. Please ensure a camera is connected.', 'error');
+                } else {
+                    showMessage(`An error occurred: ${err.message}. Please try again.`, 'error');
+                }
+                qrContent.textContent = 'Failed to start camera.';
+            }
+        }
+
+        /**
+         * Stops the camera stream and scanning process.
+         */
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop()); // Stop all tracks in the stream
+                video.srcObject = null;
+                stream = null;
+            }
+            scanning = false;
+            // qrContent.textContent = 'Scan a QR code to see its content here.';
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            hideMessages(); // Clear any messages when stopping
+        }
+
+        /**
+         * The main scanning loop. Draws video frames to canvas and attempts to decode QR codes.
+         */
+        function tick() {
+            if (!scanning) {
+                return; // Stop if scanning is no longer active
+            }
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                // Resize canvas if video dimensions change (e.g., orientation change)
+                if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                }
+
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height); // Draw video frame to canvas
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                try {
+                    const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                        inversionAttempts: 'dontInvert', // Improve performance by not trying inversion
+                    });
+
+                    if (code) {
+                        if (code.binaryData.length > 4) {
+                            ctqr = new CTQR(code.binaryData)
+                            if (ctqr.sections.length > 0) {
+
+                                qrContent.innerHTML = ctqr.dump()
+                                // Optionally, stop scanning after a successful read
+                                stopCamera();
+                            } else {
+                                qrContent.textContent = code.data;
+                            }
+                        } else {
+                            qrContent.textContent = 'No QR code detected. Keep scanning...';
+                        }
+                    }
+                }
+                catch (error) {
+                    console.error(error);
+                }
+            }
+            requestAnimationFrame(tick); // Continue the loop
+        }
+
+        // Event Listeners
+        startButton.addEventListener('click', startCamera);
+        stopButton.addEventListener('click', stopCamera);
+
+        // Initial state: ensure stop button is disabled on load
+        document.addEventListener('DOMContentLoaded', () => {
+            stopButton.disabled = true;
+            startButton.disabled = false;
+        });
+
+    </script>
+</body>
+
+</html>
