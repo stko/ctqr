@@ -96,17 +96,14 @@
     }
 </style>
 
-<script src="ctqr.js"></script>
-<!-- jsQR library for QR code scanning -->
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.0.0/dist/jsQR.min.js"></script>
 
-<div id="loadingMessage" class="loader hidden"></div>
-<div id="errorMessage" class="error-box hidden"></div>
-<div id="noCameraMessage" class="message-box hidden">
+<div id="loadingMessage" class="loader"></div>
+<div id="errorMessage" class="error-box"></div>
+<div id="noCameraMessage" class="message-box">
     No camera detected or permission denied. Please ensure your camera is connected and grant permission.
 </div>
 
-<video id="video" playsinline autoplay class="mb-4 rounded-lg"></video>
+<div id="videobox" style="display: none;"><video id="video" playsinline autoplay class="mb-4 rounded-lg"></video></div>
 <canvas id="canvas" class="hidden"></canvas>
 
 <div class="flex justify-center space-x-4 mb-6">

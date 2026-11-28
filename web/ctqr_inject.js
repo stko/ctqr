@@ -29,6 +29,7 @@ function includeHTML(do_init) {
     }
 }
 
+let videobox = null;
 let video = null;
 let canvas = null;
 let qrContent = null;
@@ -41,6 +42,7 @@ let stopButton = null;
 
 function do_init() {
     // Get references to DOM elements
+    videobox = document.getElementById('videobox');
     video = document.getElementById('video');
     canvas = document.getElementById('canvas');
     qrContent = document.getElementById('qrContent');
@@ -99,15 +101,20 @@ let stream = null; // To hold the media stream
  * @param {string} type - 'error' or 'info'.
  */
 function showMessage(message, type = 'info') {
-    errorMessage.classList.add('hidden');
-    noCameraMessage.classList.add('hidden');
+    // errorMessage.classList.add('hidden');
+    // noCameraMessage.classList.add('hidden');
+    errorMessage.style.display = "none";
+    noCameraMessage.style.display = "none";
 
     if (type === 'error') {
         errorMessage.textContent = message;
-        errorMessage.classList.remove('hidden');
+        //errorMessage.classList.remove('hidden');
+        errorMessage.style.display = "";
+
     } else { // type === 'info' or default
         noCameraMessage.textContent = message;
-        noCameraMessage.classList.remove('hidden');
+        //noCameraMessage.classList.remove('hidden');
+        noCameraMessage.style.display = "";
     }
 }
 
@@ -115,8 +122,10 @@ function showMessage(message, type = 'info') {
  * Hides all custom alert boxes.
  */
 function hideMessages() {
-    errorMessage.classList.add('hidden');
-    noCameraMessage.classList.add('hidden');
+    //errorMessage.classList.add('hidden');
+    //noCameraMessage.classList.add('hidden');
+    errorMessage.style.display = "none";
+    noCameraMessage.style.display = "none";
 }
 
 /**
@@ -124,7 +133,9 @@ function hideMessages() {
  */
 async function startCamera() {
     hideMessages(); // Clear any previous messages
-    loadingMessage.classList.remove('hidden'); // Show loading spinner
+    //loadingMessage.classList.remove('hidden'); // Show loading spinner
+    loadingMessage.style.display = ""; // Show loading spinner
+    videobox.style.display = "";
     qrContent.textContent = 'Scanning for QR code...';
     startButton.disabled = true;
     stopButton.disabled = true;
@@ -140,12 +151,14 @@ async function startCamera() {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
-        loadingMessage.classList.add('hidden'); // Hide loading spinner
+        //loadingMessage.classList.add('hidden'); // Hide loading spinner
+        loadingMessage.style.display = "none"; // Hide loading spinner
         scanning = true;
         requestAnimationFrame(tick); // Start the scanning loop
         stopButton.disabled = false;
     } catch (err) {
-        loadingMessage.classList.add('hidden'); // Hide loading spinner
+        //loadingMessage.classList.add('hidden'); // Hide loading spinner
+        loadingMessage.style.display = "none"; // Hide loading spinner
         startButton.disabled = false;
         console.error('Error accessing camera:', err);
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
@@ -172,6 +185,8 @@ function stopCamera() {
     // qrContent.textContent = 'Scan a QR code to see its content here.';
     startButton.disabled = false;
     stopButton.disabled = true;
+    videobox.style.display = "none";
+
     hideMessages(); // Clear any messages when stopping
 }
 
