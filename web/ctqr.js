@@ -126,7 +126,7 @@ class Section {
 class CTQR {
     constructor(qrcode_raw) {
         this.qrcode_raw = qrcode_raw;
-        this.sections=[]
+        this.sections = []
         if (qrcode_raw) {
             this.decode(qrcode_raw, false)
         }
@@ -233,27 +233,27 @@ class CTQR {
     }
 
     dump() {
-        let result=""
+        let result = ""
         for (const section of this.sections) {
             if (section.type.binary) {
                 if (section.type.type === "TS") {
                     // const ts = BigInt("0x" + section.data.toString('hex')); // Assuming section.data is a Buffer
                     let ts = 0;
-                    for (let i=0; i<section.data.length; i++)
-                    ts = (ts*256)+section.data[i];
+                    for (let i = 0; i < section.data.length; i++)
+                        ts = (ts * 256) + section.data[i];
                     const timeString = new Date(Number(ts) * 1000).toISOString().slice(0, 19).replace('T', ' ');
-                    let output= `UTC Time stamp: ${timeString}`
+                    let output = `UTC Time stamp: ${timeString}`
                     console.log(output);
-                    result+= output+"<br>"
+                    result += output + "<br>"
                 } else {
-                    let output= `${section.type.type} - binary content`
+                    let output = `${section.type.type} - binary content`
                     console.log(output);
-                    result+= output+"<br>"
+                    result += output + "<br>"
                 }
             } else {
-                let output= `${section.type.type} - ${section.data}`
+                let output = `${section.type.type} - ${section.data}`
                 console.log(output);
-                result+= output+"<br>"
+                result += output + "<br>"
             }
         }
         return result
