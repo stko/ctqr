@@ -77,6 +77,7 @@ const fillValue = "Sample text";
 
 const inputs = document.querySelectorAll(`input.${CSS.escape(targetClass)}`);
 
+/*
 inputs.forEach((input) => {
     const button = document.createElement("button");
     button.type = "button"; // Prevents accidental form submission
@@ -90,7 +91,7 @@ inputs.forEach((input) => {
 
     input.insertAdjacentElement("afterend", button);
 });
-
+*/
 
 let scanning = false; // Flag to control the scanning loop
 let stream = null; // To hold the media stream
@@ -213,6 +214,7 @@ function tick() {
             });
 
             if (code) {
+                ctqr = null
                 if (code.binaryData.length > 4) {
                     ctqr = new CTQR(code.binaryData)
                     if (ctqr.sections.length > 0) {
@@ -226,6 +228,20 @@ function tick() {
                 } else {
                     qrContent.textContent = 'No QR code detected. Keep scanning...';
                 }
+                inputs.forEach((input) => {
+                    const ctqrid = input.getAttribute("ctqrid")
+                    if (ctqrid && ctqr.sections.length > 0) {
+                        ctqr.sections.forEach((section, index) => {
+                            if (section.type.type === ctqrid) {
+                                input.value = section.data;
+                            }
+                        }
+                        )
+                    }
+                    if (ctqrid == null) {
+                        input.value = code.data;
+                    }
+                })
             }
         }
         catch (error) {

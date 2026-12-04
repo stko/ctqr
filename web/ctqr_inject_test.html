@@ -12,15 +12,64 @@
 
 <body>
     <div class="container">
-        <h1 class="text-3xl font-bold text-gray-800 mb-6">CT QR Code Reader</h1>
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">CT QR Code Text Input Injector</h1>
+        <table class="table-auto border-collapse border border-gray-300 mb-6">
+            <thead>
+                <tr>
+                    <th class="border border-gray-300 px-4 py-2">Field</th>
+                    <th class="border border-gray-300 px-4 py-2">Value</th>
+                </tr>
+            </thead>
+            <tbody id="outputTable" class="text-gray-700">
+                <tr>
+                    <td>
+                        <label for="field1">Article Number (AN):</label>
+                    </td>
+                    <td><input type="text" class="ctqr" ctqrid="AN" id="field1" name="field1"
+                            placeholder="Scan QR code to fill this field">
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <label for="field2">Charge Number (CH):</label>
+                    </td>
+                    <td><input type="text" class="ctqr" ctqrid="CH" id="field2" name="field2"
+                            placeholder="Scan QR code to fill this field">
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <label for="field3">Batch Number (BN):</label>
+                    </td>
+                    <td><input type="text" class="ctqr" ctqrid="BN" id="field3" name="field3"
+                            placeholder="Scan QR code to fill this field">
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <label for="field4">Again the Article Number (AN):</label>
+                    </td>
+                    <td><input type="text" class="ctqr" ctqrid="AN" id="field4" name="field4"
+                            placeholder="Scan QR code to fill this field">
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <label for="field5">The normal QR Code (without CT QR):</label>
+                    </td>
+                    <td><input type="text" class="ctqr" id="field5" name="field5"
+                            placeholder="Scan QR code to fill this field">
+                    </td>
+                </tr>
+            </tbody>
+        </table>
 
-        <div>
-            <input type="text" class="ctqr" ctqrid="AN">
-        </div>
         <div ctqr-include-html="ctqr_inject.html"></div>
         <div>
             <footer class="mt-8 text-center text-gray-600">
-                <p>&copy; 2025 (Steffen Köhler). All rights reserved.</p>
+                <p>&copy; 2025 (Steffen Köhler) under MIT- License. All details are on <a
+                        href="https://github.com/stko/ctqr" class="text-blue-500 hover:underline">GitHub</a>
+                </p>
                 <small class="text-gray-500 text-center block mt-4">Written in a handful of minutes with big support
                     from <a href="https://gemini.google.com/" class="text-blue-500 hover:underline">Google
                         Gemini</a>
