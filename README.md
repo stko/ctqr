@@ -73,6 +73,7 @@ You can have as many fields on a page as you like.
 
 *Please also notice*, that you can easily place (depending on your UI toolbox) the import of the scipts on *every* page of your application. That would ease the implementation in your app. This import simply does not have any effect if there are no `ctqr` class elements on that page. Only if some ctqr class input elements are found, the scan buttons appear.
 
+A [life demo](https://tadocha.com/ctqr/ctqr_inject_test.html) of such a 'injected' webpage can be found [here](https://tadocha.com/ctqr/ctqr_inject_test.html)
 
 # The Container QRCode Specification (CTQR)
 
