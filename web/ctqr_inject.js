@@ -68,14 +68,17 @@ function do_init() {
 
 }
 
-includeHTML(do_init);
-
-
-
 const targetClass = "ctqr";
-const fillValue = "Sample text";
 
 const inputs = document.querySelectorAll(`input.${CSS.escape(targetClass)}`);
+
+if (inputs.length === 0) {
+    console.log(`No input elements with class '${targetClass}' found.`);
+} else {
+    console.log(`Found ${inputs.length} input element(s) with class '${targetClass}'.`);
+
+    includeHTML(do_init);
+}
 
 /*
 inputs.forEach((input) => {
@@ -140,6 +143,11 @@ async function startCamera() {
     qrContent.textContent = 'Scanning for QR code...';
     startButton.disabled = true;
     stopButton.disabled = true;
+    // Clear previous QR code content
+    inputs.forEach((input) => {
+        input.value = "";
+
+    });
 
     try {
         // Request camera access
@@ -213,35 +221,48 @@ function tick() {
                 inversionAttempts: 'dontInvert', // Improve performance by not trying inversion
             });
 
-            if (code) {
+            if (code && code.binaryData.length > 0) {
                 ctqr = null
+                var is_ctqr = false
+                var ok_to_stop = false
                 if (code.binaryData.length > 4) {
-                    ctqr = new CTQR(code.binaryData)
-                    if (ctqr.sections.length > 0) {
+                    try { // Attempt to parse as CTQR
+                        ctqr = new CTQR(code.binaryData)
+                        is_ctqr = true
+                        if (ctqr.sections.length > 0) {
 
-                        qrContent.innerHTML = ctqr.dump()
-                        // Optionally, stop scanning after a successful read
-                        stopCamera();
-                    } else {
-                        qrContent.textContent = code.data;
+                            qrContent.innerHTML = ctqr.dump()
+                        } else {
+                            qrContent.textContent = code.data;
+                        }
+                    } catch (e) {
+                        console.error("Failed to parse CTQR:", e);
                     }
                 } else {
                     qrContent.textContent = 'No QR code detected. Keep scanning...';
                 }
                 inputs.forEach((input) => {
                     const ctqrid = input.getAttribute("ctqrid")
-                    if (ctqrid && ctqr.sections.length > 0) {
+                    if (ctqrid && is_ctqr && ctqr.sections.length > 0) {
                         ctqr.sections.forEach((section, index) => {
                             if (section.type.type === ctqrid) {
                                 input.value = section.data;
+                                ok_to_stop = true; // Stop scanning after a successful read
                             }
                         }
                         )
                     }
-                    if (ctqrid == null) {
+                    if (ctqrid == null && code.data && !is_ctqr) { // If no ctqrid is found, handle the content as a normal QR code
+                        input.value = code.data;
+                        ok_to_stop = true; // Stop scanning after a successful read
+                    }
+                    if (ctqrid == "debug") { // If debug rid is specified, fill with the raw QR code data
                         input.value = code.data;
                     }
                 })
+                if (ok_to_stop) { // Stop scanning after a successful read
+                    stopCamera();
+                }
             }
         }
         catch (error) {

@@ -6,21 +6,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CT QR Code Reader</title>
     <script src="ctqr.js"></script>
-    <!-- jsQR library for QR code scanning -->
+    <!-- jsQR library for QR code scanning from https://github.com/cozmo/jsqr-->
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.0.0/dist/jsQR.min.js"></script>
 </head>
 
 <body>
     <div class="container">
-        <h1 class="text-3xl font-bold text-gray-800 mb-6">CT QR Code Text Input Injector</h1>
-        <table class="table-auto border-collapse border border-gray-300 mb-6">
+        <h1>CT QR Code Text Input Injector</h1>
+        <p>Scan a CT QR code with your device's camera and automatically fill the corresponding input fields below.</p>
+        <p> for a test code, open the <a href="http://oobd.org/ctqr/" target="_blank">CT QR Code Generator</a> in a
+            different window and create some test codes there.</p>
+
+        <table>
             <thead>
                 <tr>
-                    <th class="border border-gray-300 px-4 py-2">Field</th>
-                    <th class="border border-gray-300 px-4 py-2">Value</th>
+                    <th>Category</th>
+                    <th>Value</th>
                 </tr>
             </thead>
-            <tbody id="outputTable" class="text-gray-700">
+            <tbody>
                 <tr>
                     <td>
                         <label for="field1">Article Number (AN):</label>
@@ -39,9 +43,9 @@
                 </tr>
                 <tr>
                     <td>
-                        <label for="field3">Batch Number (BN):</label>
+                        <label for="field3">Supplier Number (SC):</label>
                     </td>
-                    <td><input type="text" class="ctqr" ctqrid="BN" id="field3" name="field3"
+                    <td><input type="text" class="ctqr" ctqrid="SC" id="field3" name="field3"
                             placeholder="Scan QR code to fill this field">
                     </td>
                 </tr>
@@ -55,9 +59,17 @@
                 </tr>
                 <tr>
                     <td>
-                        <label for="field5">The normal QR Code (without CT QR):</label>
+                        <label for="field5">The normal QR Code (if not CT QR):</label>
                     </td>
                     <td><input type="text" class="ctqr" id="field5" name="field5"
+                            placeholder="Scan QR code to fill this field">
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <label for="field6">For debug: the bare CT QR Code:</label>
+                    </td>
+                    <td><input type="text" class="ctqr" ctqrid="debug" id="field6" name="field6"
                             placeholder="Scan QR code to fill this field">
                     </td>
                 </tr>
@@ -66,14 +78,10 @@
 
         <div ctqr-include-html="ctqr_inject.html"></div>
         <div>
-            <footer class="mt-8 text-center text-gray-600">
+            <footer>
                 <p>&copy; 2025 (Steffen Köhler) under MIT- License. All details are on <a
                         href="https://github.com/stko/ctqr" class="text-blue-500 hover:underline">GitHub</a>
                 </p>
-                <small class="text-gray-500 text-center block mt-4">Written in a handful of minutes with big support
-                    from <a href="https://gemini.google.com/" class="text-blue-500 hover:underline">Google
-                        Gemini</a>
-                </small>
             </footer>
         </div>
     </div>
