@@ -46,6 +46,7 @@ class Types {
         "PN": new Type("PN", false),  // part number
         "SN": new Type("SN", false),  // serial number
         "SC": new Type("SC", false),  // supplier code
+        "SP": new Type("SP", false),  // storage place
         "QT": new Type("QT", false),  // Quantity of parts in a package
         "JO": new Type("JO", false),  // Location ID to assign a 'job' to a device
         "TY": new Type("TY", false),  // Device type identifier for production machines

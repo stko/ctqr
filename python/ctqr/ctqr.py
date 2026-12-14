@@ -45,6 +45,7 @@ class Types:
     types["PN"] = Type("PN", False)  # part number
     types["SN"] = Type("SN", False)  # serial number
     types["SC"] = Type("SC", False)  # supplier code
+    types["SP"] = Type("SP", False)  # storage place
     types["QT"] = Type("QT", False)  # Quantity of parts in a package
     types["JO"] = Type("JO", False)  # Location ID to assign a 'job' to a device
     types["TY"] = Type("TY", False)  # Device type identifier for production machines
